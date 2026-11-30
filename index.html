@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulator Penjadwalan CPU SJF</title>
+<style>
+:root{--bg:#f4f5fc;--card:rgba(255,255,255,.82);--surf:#f6f7fd;--tx:#1a2036;--mu:#6b7690;--bd:#e2e6f3;--ac:#6366f1;--grad:linear-gradient(135deg,#6366f1,#8b5cf6);--ac2:#eef0ff;--ok:#16a34a;--sh:0 8px 30px rgba(70,80,140,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0f1b;--card:rgba(23,31,51,.8);--surf:#111829;--tx:#e8ecf6;--mu:#97a3bd;--bd:#27324d;--ac:#8b8ff8;--ac2:#1e2646;--sh:0 8px 30px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#0b0f1b;--card:rgba(23,31,51,.8);--surf:#111829;--tx:#e8ecf6;--mu:#97a3bd;--bd:#27324d;--ac:#8b8ff8;--ac2:#1e2646;--sh:0 8px 30px rgba(0,0,0,.35)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tx);background:var(--bg) radial-gradient(900px 400px at 10% -5%,rgba(99,102,241,.18),transparent),radial-gradient(700px 400px at 100% 0,rgba(236,72,153,.12),transparent) no-repeat;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(1.4rem,4.5vw,2.1rem);line-height:1.2;margin:0 0 6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:1.05rem;margin:0 0 14px}
+.sub{color:var(--mu);margin:0;max-width:560px}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-bottom:18px;box-shadow:var(--sh);animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--bd)}
+th{color:var(--mu);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+td.l,th.l{text-align:left}
+tbody tr{transition:background .25s}
+#tb tr.hot{background:var(--ac2);box-shadow:inset 3px 0 0 var(--ac)}
+tfoot td{font-weight:700;background:var(--ac2);border:0}
+tfoot td:first-child{border-radius:10px 0 0 10px}tfoot td:last-child{border-radius:0 10px 10px 0}
+input[type=text],input[type=number]{width:100%;max-width:120px;padding:9px 10px;border:1.5px solid var(--bd);border-radius:11px;background:var(--surf);color:var(--tx);font:inherit;text-align:center;transition:.2s}
+input:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(99,102,241,.18)}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--bd);background:var(--surf);color:var(--tx);border-radius:999px;padding:9px 16px;transition:transform .15s,box-shadow .2s,border-color .2s;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--ac);transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--grad);border:0;color:#fff;font-weight:650;box-shadow:0 6px 18px rgba(99,102,241,.4)}
+button.ghost{color:#dc2626;padding:6px 12px}
+.icon{width:42px;height:42px;padding:0;flex:none;font-size:1.15rem}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.mode{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap;background:var(--surf);padding:10px 14px;border-radius:14px;width:fit-content;max-width:100%}
+.mode span{color:var(--mu);font-weight:600;transition:.2s}.mode span.on{color:var(--ac)}
+.sw{position:relative;width:52px;height:28px;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:var(--bd);border-radius:28px;cursor:pointer;transition:.25s}
+.sw i:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.sw input:checked+i{background:var(--grad)}.sw input:checked+i:before{transform:translateX(24px)}
+.err{color:#dc2626;margin-top:10px;min-height:1.2em;font-size:.9rem}
+.gwrap{overflow-x:auto;padding:16px 22px 10px;-webkit-overflow-scrolling:touch}
+.track{position:relative;height:56px}
+.seg{position:absolute;top:0;height:56px;overflow:hidden;white-space:nowrap;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;border-right:3px solid var(--bg);border-radius:10px;cursor:pointer;transition:width .35s ease,filter .2s,transform .2s}
+.seg:hover{filter:brightness(1.12);transform:translateY(-3px)}
+.seg.idle{background:repeating-linear-gradient(45deg,#8e97ab,#8e97ab 6px,#bcc3d1 6px,#bcc3d1 12px);color:#1a2036}
+.ticks{position:relative;height:24px;margin-top:6px}
+.tick{position:absolute;top:0;transform:translateX(-50%);font-size:.8rem;color:var(--mu);opacity:0;transition:opacity .3s}
+.tick.on{opacity:1}
+.needle{position:absolute;top:-8px;bottom:-30px;width:0;border-left:2.5px solid #ef4444;transition:left .35s ease;z-index:2;filter:drop-shadow(0 0 4px rgba(239,68,68,.6))}
+.needle:before{content:"";position:absolute;top:-2px;left:-7px;border:6px solid transparent;border-top:8px solid #ef4444}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--mu)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.dock{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);margin:-20px -20px 14px;padding:14px 20px 12px;border-radius:20px 20px 0 0;border-bottom:1px solid var(--bd)}
+.dock .bar{margin:0}
+.clock{font-size:1.6rem;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;min-width:86px}
+#scrub{width:100%;margin:12px 0 0;accent-color:var(--ac)}
+.speed{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:.9rem;margin-left:auto}
+.speed input{accent-color:var(--ac);width:100px}
+.chip{display:inline-block;padding:4px 12px;border-radius:999px;color:#fff;font-weight:650;font-size:.85rem;margin:3px 5px 3px 0;animation:pop .25s}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.mu{color:var(--mu)}
+.log{max-height:230px;overflow-y:auto;font-size:.88rem;margin-top:8px;padding-right:4px}
+.log div{padding:7px 10px;margin-bottom:6px;background:var(--surf);border-radius:10px;border-left:3px solid var(--ac);animation:rise .3s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--ac2);border-radius:14px;padding:12px 14px;animation:rise .5s both;transition:transform .2s}
+.stat:hover{transform:translateY(-3px)}
+.stat b{display:block;font-size:1.3rem;color:var(--ac)}.stat small{color:var(--mu)}
+#res{display:none}
+.hb{display:flex;gap:8px;flex:none}
+details{border:1px solid var(--bd);border-radius:14px;background:var(--surf);margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+details[open]{border-color:var(--ac)}
+summary{cursor:pointer;padding:14px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--ac);font-size:1.4rem;line-height:1;transition:transform .25s;flex:none}
+details[open] summary::after{transform:rotate(45deg)}
+.ans{padding:0 16px 14px;color:var(--mu);animation:rise .3s}
+.ans p{margin:0 0 8px}.ans ol,.ans ul{margin:0 0 6px;padding-left:20px}.ans li{margin-bottom:4px}.ans b{color:var(--tx)}
+.ans code{background:var(--ac2);color:var(--ac);padding:1px 7px;border-radius:6px;font-size:.88em}
+
+@media(max-width:820px){.grid{grid-template-columns:1fr}.speed{margin-left:0;width:100%}.speed input{flex:1}}
+@media(max-width:640px){
+ .wrap{padding:16px 12px 40px}.card{padding:16px;border-radius:16px}
+ .dock{margin:-16px -16px 12px;padding:12px 16px 10px}
+ .dock .bar{gap:8px;justify-content:space-between}.clock{width:100%;font-size:1.3rem}
+ .dock .bar button{flex:1;padding:10px 6px}
+ .in thead{display:none}.in table,.in tbody{display:block}
+ #rows tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border:1px solid var(--bd);border-radius:14px;margin-bottom:10px;background:var(--surf)}
+ #rows td{display:block;border:0;padding:0;text-align:left}
+ #rows td:first-child,#rows td.del{grid-column:1/-1}
+ #rows td::before{content:attr(data-l);display:block;font-size:.72rem;color:var(--mu);margin-bottom:4px}
+ #rows td.del::before{content:none}
+ #rows input{max-width:100%;text-align:left}
+ .bar button.pri,#add,#ex{flex:1 1 100%}
+ #tb td,#tb th,#tf td{padding:9px 4px;font-size:.88rem}
+}
+</style></head>
+<body><div class="wrap">
+<header>
+ <div><h1>Simulator Penjadwalan CPU: SJF</h1><p class="sub">Masukkan proses, pilih mode SJF, lalu amati bagaimana CPU memilih proses unit demi unit.</p></div>
+ <div class="hb"><button class="icon" id="faqbtn" title="Panduan penggunaan" aria-label="Panduan penggunaan">?</button><button class="icon" id="theme" title="Ganti tema" aria-label="Ganti tema">◐</button></div>
+</header>
+
+<div class="card in">
+ <h2>1. Input Proses</h2>
+ <table><thead><tr><th>Proses</th><th>Arrival Time (AT)</th><th>Burst Time (BT)</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <div class="bar"><button id="add">+ Tambah Proses</button><button id="ex">Muat Contoh Kasus Idle</button><span class="mu" id="cnt"></span></div>
+ <div class="mode"><span id="l1" class="on">Non-Preemptive</span><label class="sw"><input type="checkbox" id="pre"><i></i></label><span id="l2">Preemptive (SRTF)</span></div>
+ <div class="bar"><button class="pri" id="go">Hitung &amp; Simulasikan</button></div>
+ <div class="err" id="err"></div>
+</div>
+
+<div id="res">
+ <div class="card">
+  <h2>2. Gantt Chart <small class="mu">(ketuk blok untuk lompat ke waktunya)</small></h2>
+  <div class="gwrap" id="gw"><div class="track" id="track"><div class="needle" id="needle"></div></div><div class="ticks" id="ticks"></div></div>
+  <div class="legend" id="legend"></div>
+ </div>
+
+ <div class="card">
+  <div class="dock">
+   <div class="bar">
+    <span class="clock" id="clock">t = 0</span>
+    <button id="rst" title="Reset">⏮ Reset</button><button id="prev">◀ Prev</button><button class="pri" id="play">▶ Play</button><button id="next">Next ▶</button>
+    <label class="speed">Cepat <input type="range" id="spd" min="1" max="10" value="5"><span id="spdv">5x</span></label>
+   </div>
+   <input type="range" id="scrub" min="0" max="1" value="0" aria-label="Posisi waktu">
+  </div>
+  <h2>3. Panel Simulator <small class="mu">(Spasi = play/pause, ← → = step)</small></h2>
+  <div class="grid">
+   <div><b>Sedang dieksekusi</b><div id="now" style="margin:6px 0 14px"></div><b>Ready Queue</b> <small class="mu">(sisa burst dalam kurung)</small><div id="queue" style="margin-top:6px"></div></div>
+   <div><b>Decision Log</b><div class="log" id="log"></div></div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>4. Tabel Hasil Perhitungan</h2>
+  <div style="overflow-x:auto"><table style="min-width:420px"><thead><tr><th class="l">Proses</th><th>AT</th><th>BT</th><th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div>
+  <div class="stats" id="stats"></div>
+  <p class="mu" style="font-size:.85rem;margin:14px 0 0">TAT = CT − AT · WT = TAT − BT · RT = waktu pertama dieksekusi − AT · CPU Utilization = waktu sibuk ÷ total waktu × 100%</p>
+ </div>
+</div>
+<div class="card" id="faq">
+ <h2>FAQ: Tata Cara Penggunaan</h2>
+ <details open><summary>Apa itu SJF, dan apa bedanya Non-Preemptive dengan SRTF?</summary><div class="ans">
+  <p><b>Shortest Job First (SJF)</b> memilih proses dengan burst time paling pendek dari antrean yang sudah siap.</p>
+  <ul><li><b>Non-Preemptive:</b> proses yang sudah jalan dibiarkan selesai dulu, baru CPU memilih lagi.</li>
+  <li><b>Preemptive (SRTF):</b> tiap unit waktu CPU memilih ulang. Kalau ada proses baru dengan sisa burst lebih kecil, proses yang sedang jalan digeser.</li></ul></div></details>
+ <details><summary>Bagaimana cara mengisi data proses?</summary><div class="ans"><ol>
+  <li>Isi <b>Nama</b>, <b>Arrival Time (AT)</b>, dan <b>Burst Time (BT)</b> tiap proses.</li>
+  <li>Klik <code>+ Tambah Proses</code> untuk menambah baris (maksimal 6), atau <code>Hapus</code> untuk membuang baris (minimal 1).</li>
+  <li>AT harus bilangan bulat ≥ 0, BT bilangan bulat ≥ 1, dan nama tidak boleh sama.</li></ol></div></details>
+ <details><summary>Untuk apa tombol "Muat Contoh Kasus Idle"?</summary><div class="ans">
+  <p>Tombol ini mengisi tabel dengan P1 (AT 0, BT 3), P2 (AT 1, BT 2), dan P3 (AT 8, BT 4). Setelah P2 selesai di t=5, belum ada proses yang tiba sampai t=8, jadi CPU berstatus <b>IDLE</b>. Pakai ini untuk melihat bagaimana kondisi menganggur ditangani.</p></div></details>
+ <details><summary>Bagaimana cara menjalankan simulasi?</summary><div class="ans"><ol>
+  <li>Pilih mode lewat sakelar Non-Preemptive / Preemptive.</li>
+  <li>Klik <code>Hitung &amp; Simulasikan</code>. Hasil muncul dan animasi langsung berjalan.</li>
+  <li>Gunakan <code>Play/Pause</code>, <code>Next</code>, <code>Prev</code>, dan <code>Reset</code> untuk mengontrol, serta slider <b>Cepat</b> untuk mengatur kecepatan.</li>
+  <li>Geser <b>slider waktu</b> untuk lompat ke detik mana pun.</li></ol></div></details>
+ <details><summary>Bagaimana cara membaca Gantt Chart?</summary><div class="ans">
+  <ul><li>Tiap proses punya warna sendiri, dan lebar blok sebanding dengan lamanya CPU memakai proses itu.</li>
+  <li>Blok abu-abu bergaris bertuliskan <b>IDLE</b> artinya CPU menganggur.</li>
+  <li>Angka di bawah blok adalah waktu mulai dan selesai. Garis merah putus-putus adalah jarum waktu saat ini.</li>
+  <li>Ketuk atau klik sebuah blok untuk lompat ke waktu mulainya.</li></ul></div></details>
+ <details><summary>Apa isi Ready Queue dan Decision Log?</summary><div class="ans">
+  <p><b>Ready Queue</b> menampilkan proses yang sudah tiba dan menunggu CPU pada detik berjalan, dengan sisa burst di dalam kurung. <b>Decision Log</b> mencatat alasan CPU memilih proses tertentu, kapan terjadi preempt, kapan proses selesai, dan kapan CPU IDLE menunggu proses berikutnya.</p></div></details>
+ <details><summary>Apa rumus yang dipakai?</summary><div class="ans"><ul>
+  <li><b>CT:</b> waktu proses selesai dieksekusi</li>
+  <li><b>TAT</b> = CT − AT</li>
+  <li><b>WT</b> = TAT − BT</li>
+  <li><b>RT</b> = waktu pertama kali dieksekusi − AT</li>
+  <li><b>CPU Utilization</b> = total burst ÷ total waktu (dari t=0 sampai proses terakhir selesai) × 100%</li></ul></div></details>
+ <details><summary>Bagaimana kalau dua proses punya burst yang sama?</summary><div class="ans">
+  <p>Proses dengan AT lebih awal dipilih lebih dulu. Kalau AT juga sama, dipakai urutan di tabel input. Kasus seri ini juga dicatat di Decision Log.</p></div></details>
+ <details><summary>Adakah pintasan keyboard atau tips untuk HP?</summary><div class="ans">
+  <ul><li>Di desktop: <b>Spasi</b> untuk play/pause, <b>←</b> dan <b>→</b> untuk step mundur/maju.</li>
+  <li>Di HP: kontrol simulator menempel di atas saat di-scroll, dan Gantt chart bisa digeser ke samping.</li>
+  <li>Tombol ◐ di kanan atas mengganti tema terang/gelap.</li></ul></div></details>
+</div>
+</div>
+<script src="script.js"></script>
+</body></html>
